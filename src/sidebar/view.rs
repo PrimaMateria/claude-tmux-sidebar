@@ -167,14 +167,18 @@ fn bold_line(text: String) -> Line<'static> {
     Line::from(Span::styled(text, Modifier::BOLD))
 }
 
-/// A background across the full width, under the row's own colors.
+/// A background across the full width, under the row's own colors: a span with a background of its
+/// own, such as a badge, keeps it.
 fn fill(line: Line<'static>, width: usize, color: Color) -> Line<'static> {
     let pad = " ".repeat(width.saturating_sub(line.width()));
     let spans = line
         .spans
         .into_iter()
         .chain([Span::raw(pad)])
-        .map(|span| span.patch_style(Style::new().bg(color)))
+        .map(|span| {
+            let bg = span.style.bg.unwrap_or(color);
+            span.patch_style(Style::new().bg(bg))
+        })
         .collect::<Vec<_>>();
     Line::from(spans)
 }

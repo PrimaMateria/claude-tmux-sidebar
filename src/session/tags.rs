@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use super::live::Claude;
 use super::Record;
+use super::live::Claude;
 use crate::text::printable;
 
 pub const OPTION: &str = "@cts_tags";
@@ -32,7 +32,10 @@ pub fn read(path: &Path) -> HashMap<String, String> {
 }
 
 /// `claude` with its tag, when it has one.
-pub fn apply(claude: Claude, tags: &HashMap<String, String>) -> Claude {
+pub fn apply<S: std::hash::BuildHasher>(
+    claude: Claude,
+    tags: &HashMap<String, String, S>,
+) -> Claude {
     let tag = tags
         .get(&claude.record.session_id)
         .cloned()

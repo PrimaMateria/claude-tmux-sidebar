@@ -1,3 +1,5 @@
 /target/
 /bin/claude-tmux-sidebar
 /bin/.fetch.lock/
+result
+result-*

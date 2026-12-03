@@ -144,7 +144,13 @@ pub fn title(text: &str) -> String {
             .iter()
             .rev()
             .filter(|e| e.kind == kind)
-            .map(|e| if kind == "custom-title" { &e.custom } else { &e.ai })
+            .map(|e| {
+                if kind == "custom-title" {
+                    &e.custom
+                } else {
+                    &e.ai
+                }
+            })
             .find(|t| !t.is_empty())
     };
     last("custom-title")

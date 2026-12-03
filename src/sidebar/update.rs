@@ -39,6 +39,10 @@ pub struct Model {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "a snapshot is loaded once a second at most, and boxing it would touch every caller"
+)]
 pub enum Msg {
     Loaded(Snapshot),
     Tick { now: u64, frame: usize },

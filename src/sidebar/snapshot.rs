@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use super::badge::{self, Badges};
 use super::headings;
 use super::label::Label;
 use super::rows::{self, Row};
@@ -34,6 +35,8 @@ pub struct Snapshot {
     pub session_windows: HashMap<String, WindowId>,
     /// The sizes set in `@cts_context_windows`.
     pub context_windows: ContextWindows,
+    /// How tags are drawn, from the file `@cts_tag_styles` names.
+    pub badges: Badges,
 }
 
 /// Whose list a snapshot is for, and what it lists.
@@ -61,8 +64,12 @@ pub fn load(ctx: &Context, scope: &Scope, transcripts: Transcripts) -> (Snapshot
     let context_windows = tmux::global_option(context_window::OPTION)
         .map(|option| ContextWindows::parse(&option))
         .unwrap_or_default();
+    let badges = tmux::global_option(badge::OPTION)
+        .map(|path| Badges::read(Path::new(&path)))
+        .unwrap_or_default();
     let snapshot = Snapshot {
         context_windows,
+        badges,
         ..from_parts(
             headings::with_headings(&rows::with_windows(&groups, &windows), scope.label),
             &panes,
@@ -96,10 +103,7 @@ fn with_tags(claudes: Vec<Claude>) -> Vec<Claude> {
     let tags = tmux::global_option(tags::OPTION)
         .map(|path| tags::read(Path::new(&path)))
         .unwrap_or_default();
-    claudes
-        .into_iter()
-        .map(|c| tags::apply(c, &tags))
-        .collect()
+    claudes.into_iter().map(|c| tags::apply(c, &tags)).collect()
 }
 
 /// The pure part of [`load`].
@@ -119,6 +123,7 @@ pub fn from_parts(rows: Vec<Row>, panes: &[Pane], me: Option<PaneId>, popup: boo
             .map(|p| (p.session.clone(), p.window_id))
             .collect(),
         context_windows: ContextWindows::default(),
+        badges: Badges::default(),
     }
 }
 

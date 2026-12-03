@@ -55,12 +55,13 @@ pub fn line(model: &Model, claude: &Claude, width: usize, selected: bool) -> Lin
     Line::from([start, name_spans(model, claude, &name, selected), end].concat())
 }
 
-/// `│ Fix the login tests…                doom `: the session's name, and its tag on the right.
+/// `│ Fix the login tests…          ☢ FALLOUT `: the session's name, and its tag on the right, as a
+/// badge when `@cts_tag_styles` has one for it.
 pub fn meta(model: &Model, claude: &Claude, width: usize) -> Line<'static> {
     let indent = indent(model, claude);
     let width = width.saturating_sub(indent.len());
     let theme = &model.theme;
-    let tag = truncate(&claude.record.tag, width.saturating_sub(3 + MIN_NAME_WIDTH));
+    let (tag, style) = tag(model, claude, width.saturating_sub(3 + MIN_NAME_WIDTH));
     let reserved = if tag.is_empty() {
         0
     } else {
@@ -73,9 +74,25 @@ pub fn meta(model: &Model, claude: &Claude, width: usize) -> Line<'static> {
         Span::styled("│ ", theme.dim),
         Span::raw(title),
         Span::raw(" ".repeat(gap)),
-        Span::styled(tag, theme.accent),
+        Span::styled(tag, style),
         Span::raw(" "),
     ])
+}
+
+/// The tag's text and style, cut to `room` cells: its badge padded by a cell on each side, or else the
+/// plain tag in the accent color.
+fn tag(model: &Model, claude: &Claude, room: usize) -> (String, Style) {
+    let tag = &claude.record.tag;
+    let badge = Some(tag)
+        .filter(|t| !t.is_empty())
+        .and_then(|t| model.snapshot.badges.of(t));
+    match badge {
+        Some(badge) => {
+            let label = truncate(&badge.label, room.saturating_sub(2));
+            (format!(" {label} "), badge.style())
+        }
+        None => (truncate(tag, room), Style::new().fg(model.theme.accent)),
+    }
 }
 
 /// `└ fix the failing test…                42% `: the prompt lines up with the name above it.

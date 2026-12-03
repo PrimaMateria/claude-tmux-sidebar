@@ -1,6 +1,7 @@
 //! `sidebar` / `popup-ui`: the interactive list. The event loop is a fold over steps; each step draws,
 //! reads input, applies the pure [`update`](update::update) and runs the resulting effects.
 
+pub mod badge;
 mod effect;
 mod env;
 pub mod headings;
