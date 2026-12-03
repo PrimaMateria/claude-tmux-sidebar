@@ -105,7 +105,7 @@ Each color has its own option and takes one of these forms of a tmux color: a na
 | Option | Colors | Default |
 |---|---|---|
 | `@cts_color_accent` | the title, and the window index on the cursor row of your window | `magenta` |
-| `@cts_color_cursor` | the cursor row's background | `colour237` |
+| `@cts_color_cursor` | the cursor row's background; on it, muted text takes the default color and dim marks the muted one | `colour237` |
 | `@cts_color_active` | the background of the rows of the window you are in | `colour235` |
 | `@cts_color_muted` | secondary text: branch, prompt, help labels | `colour245` |
 | `@cts_color_dim` | faint text: separator line, idle mark | `brightblack` |

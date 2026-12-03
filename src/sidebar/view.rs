@@ -121,10 +121,27 @@ fn row_line(model: &Model, messages: &Messages, row: &Row, width: usize) -> Line
         Row::Detail(claude) => session::detail(model, claude, width),
         Row::Window(pane) => window::line(model, pane, width, selected),
     };
+    let line = if selected { lift(line, model) } else { line };
     match background(model, row, selected) {
         Some(color) => fill(line, width, color),
         None => line,
     }
+}
+
+/// The quiet colors a step louder, to stay readable on the cursor's background: muted text in the
+/// default color, dim marks in the muted one.
+fn lift(mut line: Line<'static>, model: &Model) -> Line<'static> {
+    let theme = &model.theme;
+    let louder = |fg: Option<Color>| match fg {
+        Some(color) if color == theme.muted => Some(Color::Reset),
+        Some(color) if color == theme.dim => Some(theme.muted),
+        other => other,
+    };
+    line.style.fg = louder(line.style.fg);
+    for span in &mut line.spans {
+        span.style.fg = louder(span.style.fg);
+    }
+    line
 }
 
 /// The cursor's background, or else the one that marks the rows of the window you are in.

@@ -179,6 +179,25 @@ fn a_narrow_row_cuts_the_branch() {
     assert!(detail.spans.iter().any(|s| s.style.fg == Some(Color::Red)));
 }
 
+#[test]
+fn the_cursor_row_draws_its_quiet_text_louder() {
+    let fgs = |selected| {
+        let model = model_of(busy_claude(1, Some(180_000)), selected);
+        lines(&model, &EN, WIDTH, model.height)
+            .iter()
+            .skip(3)
+            .take(3)
+            .flat_map(|line| line.spans.iter().map(|s| s.style.fg))
+            .collect::<Vec<_>>()
+    };
+    let (muted, dim) = (Theme::DEFAULT.muted, Theme::DEFAULT.dim);
+    assert!(fgs(false).contains(&Some(muted)));
+    assert!(fgs(false).contains(&Some(dim)));
+    assert!(fgs(true).contains(&Some(Color::Reset)));
+    assert!(fgs(true).contains(&Some(muted)));
+    assert!(!fgs(true).contains(&Some(dim)));
+}
+
 mod active;
 mod colors;
 mod context_window;
