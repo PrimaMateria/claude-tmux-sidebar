@@ -10,7 +10,7 @@ use std::path::Path;
 use ratatui::style::{Color, Modifier, Style};
 
 use super::theme;
-use crate::text::printable;
+use crate::text::visible;
 
 pub const OPTION: &str = "@cts_tag_styles";
 const FALLBACK: &str = "*";
@@ -68,7 +68,10 @@ fn line(line: &str) -> Option<(String, Badge)> {
         .filter(|t| !t.is_empty() && !t.starts_with('#'))?;
     let fg = columns.next().and_then(theme::color);
     let bg = columns.next().and_then(theme::color);
-    let label = printable(columns.next().unwrap_or_default());
+    // The label's own spacing is kept: an emoji drawn wider than its cell needs a second space.
+    let label = visible(columns.next().unwrap_or_default())
+        .trim()
+        .to_owned();
     let label = if label.is_empty() && tag != FALLBACK {
         tag.to_owned()
     } else {
@@ -94,6 +97,12 @@ mod tests {
                 bg: Some(Color::Rgb(20, 45, 110)),
             })
         );
+    }
+
+    #[test]
+    fn a_label_keeps_its_spacing() {
+        let badge = Badges::parse("horde\tred\tblue\t ⚔  HORDE \n").of("horde");
+        assert_eq!(badge.map(|b| b.label), Some("⚔  HORDE".to_owned()));
     }
 
     #[test]
