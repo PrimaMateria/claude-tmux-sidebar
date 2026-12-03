@@ -117,6 +117,7 @@ fn row_line(model: &Model, messages: &Messages, row: &Row, width: usize) -> Line
         }
         Row::WindowHeading(pane) => window::heading(model, pane, width),
         Row::Session(claude) => session::line(model, claude, width, selected),
+        Row::Meta(claude) => session::meta(model, claude, width),
         Row::Detail(claude) => session::detail(model, claude, width),
         Row::Window(pane) => window::line(model, pane, width, selected),
     };
@@ -129,7 +130,7 @@ fn row_line(model: &Model, messages: &Messages, row: &Row, width: usize) -> Line
 /// The cursor's background, or else the one that marks the rows of the window you are in.
 fn background(model: &Model, row: &Row, selected: bool) -> Option<Color> {
     let pane = match row {
-        Row::Session(claude) | Row::Detail(claude) => claude.pane.as_ref(),
+        Row::Session(claude) | Row::Meta(claude) | Row::Detail(claude) => claude.pane.as_ref(),
         Row::Window(pane) | Row::WindowHeading(pane) => Some(pane),
         _ => None,
     };

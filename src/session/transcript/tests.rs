@@ -99,3 +99,12 @@ fn only_a_main_thread_boundary_entry_counts_as_a_compaction() {
         })
     );
 }
+
+#[test]
+fn a_name_set_by_hand_goes_before_the_one_claude_gave() {
+    let ai = r#"{"type":"ai-title","aiTitle":"Fix the tests","sessionId":"s"}"#;
+    let custom = r#"{"type":"custom-title","customTitle":"login  work","sessionId":"s"}"#;
+    assert_eq!(title(ai), "Fix the tests");
+    assert_eq!(title(&format!("{custom}\n{ai}\nnot json -title\"")), "login work");
+    assert_eq!(title(""), "");
+}

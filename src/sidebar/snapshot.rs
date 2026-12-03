@@ -10,6 +10,7 @@ use crate::context::Context;
 use crate::listing;
 use crate::session::context_window::{self, ContextWindows};
 use crate::session::live::{self, Claude};
+use crate::session::tags;
 use crate::session::transcript::cache::Transcripts;
 use crate::tmux::{
     self,
@@ -50,6 +51,7 @@ pub fn load(ctx: &Context, scope: &Scope, transcripts: Transcripts) -> (Snapshot
     let panes = tmux::panes();
     let claudes = live::load(&ctx.state_dir, &ctx.socket, &panes);
     let (claudes, transcripts) = with_transcripts(claudes, transcripts);
+    let claudes = with_tags(claudes);
     let groups = listing::groups(&tmux::sessions(), &claudes);
     let windows = if scope.all_windows {
         listing::plain_windows(&panes, &claudes)
@@ -87,6 +89,17 @@ fn with_transcripts(claudes: Vec<Claude>, transcripts: Transcripts) -> (Vec<Clau
         })
         .collect();
     (claudes, transcripts)
+}
+
+/// `claudes` with their tags from the file `@cts_tags` names, when it is set.
+fn with_tags(claudes: Vec<Claude>) -> Vec<Claude> {
+    let tags = tmux::global_option(tags::OPTION)
+        .map(|path| tags::read(Path::new(&path)))
+        .unwrap_or_default();
+    claudes
+        .into_iter()
+        .map(|c| tags::apply(c, &tags))
+        .collect()
 }
 
 /// The pure part of [`load`].

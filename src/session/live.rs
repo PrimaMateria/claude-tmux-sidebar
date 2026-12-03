@@ -21,6 +21,11 @@ pub struct Claude {
 }
 
 impl Claude {
+    /// The session's name; empty when it has none yet.
+    pub fn title(&self) -> &str {
+        self.latest.as_ref().map_or("", |l| &l.title)
+    }
+
     /// The git branch Claude last worked on; empty when unknown.
     pub fn branch(&self) -> &str {
         match &self.latest {

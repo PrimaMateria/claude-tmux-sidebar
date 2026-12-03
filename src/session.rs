@@ -5,6 +5,7 @@ pub mod live;
 pub mod lock;
 pub mod statusline;
 pub mod store;
+pub mod tags;
 pub mod transcript;
 
 use serde::{Deserialize, Serialize};
@@ -76,6 +77,9 @@ pub struct Record {
     /// The context window size from the status line; kept in its own file, see [`store::write_window`].
     #[serde(skip)]
     pub context_window: Option<u64>,
+    /// The session's tag from the `@cts_tags` file, see [`tags`]; never part of the state file.
+    #[serde(skip)]
+    pub tag: String,
 }
 
 /// A subagent of a session. Older versions also recorded shells and monitors, which are not shown.

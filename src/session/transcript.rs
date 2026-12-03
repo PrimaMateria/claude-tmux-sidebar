@@ -23,6 +23,9 @@ pub struct Latest {
     pub usage: Option<Usage>,
     /// What Claude said last; filled by [`read`], left empty by [`latest`].
     pub said: Said,
+    /// The session's name: the one set with `/rename`, or else the one Claude Code gave it. Filled by
+    /// [`read`], left empty by [`latest`].
+    pub title: String,
 }
 
 /// The tokens in the context window and the model they were sent to.
@@ -73,6 +76,7 @@ pub fn read(path: &Path) -> Option<Latest> {
     let text = tail(path).ok()?;
     latest(&text).map(|l| Latest {
         said: said::said(&text),
+        title: title(&text),
         ..l
     })
 }
@@ -111,11 +115,42 @@ pub fn latest(text: &str) -> Option<Latest> {
                 Some(Latest {
                     branch: entry.branch,
                     usage: Some(Usage { tokens, model }),
-                    said: Said::default(),
+                    ..Latest::default()
                 })
             }
             _ => None,
         })
+}
+
+#[derive(Deserialize)]
+struct TitleEntry {
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(default, rename = "customTitle")]
+    custom: String,
+    #[serde(default, rename = "aiTitle")]
+    ai: String,
+}
+
+/// The session's name in `text` (JSON lines): the last `custom-title` entry, or else the last `ai-title`.
+pub fn title(text: &str) -> String {
+    let entries: Vec<TitleEntry> = text
+        .lines()
+        .filter(|line| line.contains("-title\""))
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect();
+    let last = |kind: &str| {
+        entries
+            .iter()
+            .rev()
+            .filter(|e| e.kind == kind)
+            .map(|e| if kind == "custom-title" { &e.custom } else { &e.ai })
+            .find(|t| !t.is_empty())
+    };
+    last("custom-title")
+        .or_else(|| last("ai-title"))
+        .map(|t| crate::text::printable(t))
+        .unwrap_or_default()
 }
 
 #[cfg(test)]

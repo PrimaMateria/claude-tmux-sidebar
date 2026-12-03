@@ -15,6 +15,8 @@ pub enum Row {
     Gap,
     Heading(GroupName),
     Session(Claude),
+    /// The line between a Claude session and its detail: the session's name and tag, when it has either.
+    Meta(Claude),
     /// The line under a Claude session: its last prompt and context usage.
     Detail(Claude),
     /// The placeholder under a tmux session without Claude; it stands for that session.
@@ -79,9 +81,14 @@ fn group_body(group: &Group, windows: &[Pane]) -> Vec<Row> {
         .collect()
 }
 
-/// A Claude session and its detail line, so that every session takes two lines.
+/// A Claude session and its detail line, with the line for its name and tag between them when it has one.
 fn session_rows(claude: &Claude) -> Vec<Row> {
-    vec![Row::Session(claude.clone()), Row::Detail(claude.clone())]
+    let meta = !claude.title().is_empty() || !claude.record.tag.is_empty();
+    [Row::Session(claude.clone())]
+        .into_iter()
+        .chain(meta.then(|| Row::Meta(claude.clone())))
+        .chain([Row::Detail(claude.clone())])
+        .collect()
 }
 
 /// The key of a selectable row: the cursor stops on Claude sessions, windows without Claude, and the
@@ -94,6 +101,7 @@ pub fn key(row: &Row) -> Option<RowKey> {
         Row::Heading(_)
         | Row::NamedSession { .. }
         | Row::WindowHeading(_)
+        | Row::Meta(_)
         | Row::Detail(_)
         | Row::Gap => None,
     }
@@ -102,7 +110,7 @@ pub fn key(row: &Row) -> Option<RowKey> {
 /// The selectable row a line belongs to: a detail line belongs to its session.
 pub fn owner(row: &Row) -> Option<RowKey> {
     match row {
-        Row::Detail(c) => Some(RowKey::Claude(c.record.session_id.clone())),
+        Row::Meta(c) | Row::Detail(c) => Some(RowKey::Claude(c.record.session_id.clone())),
         _ => key(row),
     }
 }

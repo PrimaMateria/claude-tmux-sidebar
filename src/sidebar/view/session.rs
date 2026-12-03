@@ -55,6 +55,29 @@ pub fn line(model: &Model, claude: &Claude, width: usize, selected: bool) -> Lin
     Line::from([start, name_spans(model, claude, &name, selected), end].concat())
 }
 
+/// `│ Fix the login tests…                doom `: the session's name, and its tag on the right.
+pub fn meta(model: &Model, claude: &Claude, width: usize) -> Line<'static> {
+    let indent = indent(model, claude);
+    let width = width.saturating_sub(indent.len());
+    let theme = &model.theme;
+    let tag = truncate(&claude.record.tag, width.saturating_sub(3 + MIN_NAME_WIDTH));
+    let reserved = if tag.is_empty() {
+        0
+    } else {
+        text::width(&tag) + 1
+    };
+    let title = truncate(claude.title(), width.saturating_sub(3 + reserved));
+    let gap = width.saturating_sub(3 + text::width(&title) + text::width(&tag));
+    Line::from(vec![
+        Span::raw(indent),
+        Span::styled("│ ", theme.dim),
+        Span::raw(title),
+        Span::raw(" ".repeat(gap)),
+        Span::styled(tag, theme.accent),
+        Span::raw(" "),
+    ])
+}
+
 /// `└ fix the failing test…                42% `: the prompt lines up with the name above it.
 pub fn detail(model: &Model, claude: &Claude, width: usize) -> Line<'static> {
     let indent = indent(model, claude);
